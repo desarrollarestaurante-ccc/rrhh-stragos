@@ -1,5 +1,41 @@
 # Guía para publicar RRHH Stragos con Supabase, Render y GitHub
 
+## Lo que ya está publicado
+
+| Pieza | Dónde |
+|---|---|
+| Web pública | https://rrhh-stragos.onrender.com |
+| Código (GitHub, público) | https://github.com/desarrollarestaurante-ccc/rrhh-stragos |
+| Base de datos (Supabase) | Proyecto `rrhh-stragos`, región São Paulo |
+| Sitio estático (Render) | Servicio `rrhh-stragos` |
+
+**Capa semántica en Supabase.** La app guarda cada registro en la tabla `rec`, y la base lo expone con vistas en español que puedes abrir en el Table Editor o consultar con SQL:
+
+| Vista | Qué muestra |
+|---|---|
+| `empleados` | Trabajadores con puesto, área, sede, contrato, turno, estado y datos de cese |
+| `ceses` | Salidas con motivo, tipo, permanencia y si fue rotación temprana (< 90 días) |
+| `rotacion_mensual`, `rotacion_mensual_por_sede` | Bajas, dotación promedio y rotación % frente a la meta de 6,25 % |
+| `dotacion_por_sede` | Plazas, activos y vacantes por sede y puesto |
+| `solicitudes` | Todas las solicitudes con su paso pendiente, último movimiento e historial |
+| `candidatos` | Candidatos por vacante, etapa, canal y motivo de desestimación |
+| `capacitaciones` | Notas por trabajador y curso, aprobado con 14 |
+| `boletas`, `cambios_turno`, `marcas_importadas` | Constancias de lectura, turnos modificados y marcas cargadas por CSV |
+| `puestos`, `parametros_legales`, `hoja_de_ruta`, `auditoria` | Configuración, pendientes del proyecto y quién hizo qué |
+
+Los catálogos de referencia son tablas `cat_sedes`, `cat_puestos`, `cat_cursos` y `cat_tipos_solicitud`. Todo está en `supabase/migrations/`.
+
+Ejemplo en el SQL Editor:
+
+```sql
+select mes, dotacion_promedio, bajas, rotacion_pct, lectura from rotacion_mensual;
+```
+
+**Si el sitio no se actualiza después de un `git push`:** en Render abre el servicio → **Manual Deploy → Deploy latest commit**. Para que se publique solo, conecta GitHub en Render (**Account Settings → GitHub**) y dale acceso al repositorio.
+
+Lo que sigue es el paso a paso para montarlo desde cero, por ejemplo en otra cuenta.
+
+---
 Al terminar tendrás la app en una dirección pública, por ejemplo `https://rrhh-stragos.onrender.com`. Todos los que la abran verán los mismos datos, y lo que registre uno le aparecerá a los demás al instante.
 
 **Tiempo estimado:** 30 a 40 minutos. **Costo:** S/ 0, con los planes gratuitos de las tres herramientas.
@@ -28,7 +64,7 @@ La app sigue siendo **una sola página**. Lo único nuevo es que, en vez de guar
 | Archivo | Para qué sirve |
 |---|---|
 | `public/index.html` | La app, ya preparada para Supabase. |
-| `supabase/schema.sql` | Crea la tabla, los permisos y el tiempo real en Supabase. Se ejecuta una sola vez. |
+| `supabase/migrations/` | Crean la tabla, los catálogos, las vistas, los permisos y el tiempo real. Se ejecutan una sola vez, en orden. |
 | `build.sh` | Render lo ejecuta al publicar. Escribe `public/config.js` con la dirección y la llave de Supabase. |
 | `render.yaml` | Le dice a Render cómo publicar el sitio («Blueprint»). |
 | `.gitignore` | Evita que `config.js` se suba a GitHub. |
@@ -47,10 +83,10 @@ La app sigue siendo **una sola página**. Lo único nuevo es que, en vez de guar
    - Pulsa **Create new project** y espera 1 a 2 minutos a que termine de prepararse.
 3. Crea la tabla:
    - En el menú izquierdo abre **SQL Editor** → **New query**.
-   - Abre el archivo `supabase/schema.sql`, copia **todo** su contenido y pégalo.
-   - Pulsa **Run**. Debe aparecer «Success. No rows returned».
+   - Abre `supabase/migrations/001_base_y_catalogos.sql`, copia **todo** su contenido, pégalo y pulsa **Run**.
+   - Repite con `002_vistas_semanticas.sql`. En ambos debe aparecer «Success».
 4. Comprueba que quedó bien:
-   - **Table Editor** → aparece la tabla `rec`, vacía. Está bien que esté vacía: la app trae sus datos de ejemplo y solo guarda en Supabase lo que cambias.
+   - **Table Editor** → aparecen la tabla `rec` (vacía), los catálogos `cat_*` y las vistas. La primera vez que alguien abra la web, la app carga ahí sus datos de ejemplo.
    - **Database → Publications** → `supabase_realtime` → la tabla `rec` está activada.
 5. Copia los dos datos de conexión. Pulsa el botón **Connect** de la barra superior o ve a **Project Settings → API Keys**:
    - **Project URL:** algo como `https://abcdxyz.supabase.co`.
@@ -151,14 +187,14 @@ Cambia `TU_USUARIO` por tu usuario de GitHub.
 
 Cuando cambies algo en la app (por ejemplo, con Claude):
 
-1. Vuelve a generar la versión web desde la carpeta `app_rrhh_v2`:
+1. Edita los archivos de `src/` y genera la página para revisarla:
 
    ```powershell
-   python build.py; python build_web.py
+   python scripts/build.py
    ```
 
-2. Sube el nuevo `public/index.html` a GitHub. En la opción A: abre `public` en el repositorio → **Add file → Upload files** → arrastra el archivo → **Commit changes**. En la opción B: `git add .`, `git commit -m "Cambio X"` y `git push`.
-3. Render detecta el cambio y vuelve a publicar solo, en 1 a 2 minutos.
+2. Sube los cambios a GitHub con `git add .`, `git commit -m "Cambio X"` y `git push`.
+3. Render vuelve a construir la página desde `src/` y la publica en 1 a 2 minutos.
 
 **Para volver a los datos de ejemplo:** entra como gerencia → **Configuración → Restaurar datos de ejemplo**. Esto borra las filas de Supabase para todos los usuarios.
 
@@ -170,9 +206,9 @@ Cuando cambies algo en la app (por ejemplo, con Claude):
 |---|---|---|
 | El despliegue falla con «Falta la variable SUPABASE_URL» | No se cargaron las variables en Render | Render → servicio → **Environment** → agrégalas → **Manual Deploy → Deploy latest commit**. |
 | La etiqueta dice «Solo este navegador» | `config.js` no se generó o la llave está mal | Abre `https://TU-SITIO.onrender.com/config.js`: debe mostrar tu URL y tu llave. Si no, revisa las variables. |
-| Aviso «No se pudo conectar a Supabase» | El SQL no se ejecutó, o el proyecto está pausado | Ejecuta de nuevo `schema.sql`. En Supabase, si el proyecto dice *Paused*, pulsa **Restore**. |
+| Aviso «No se pudo conectar a Supabase» | El SQL no se ejecutó, o el proyecto está pausado | Ejecuta de nuevo las migraciones. En Supabase, si el proyecto dice *Paused*, pulsa **Restore**. |
 | Los cambios se guardan pero no aparecen en el otro navegador sin recargar | La tabla no está en el tiempo real | En el SQL Editor ejecuta `alter publication supabase_realtime add table public.rec;` |
-| Error 401 o «permission denied» en la consola del navegador | Faltan los permisos para `anon` | Ejecuta de nuevo la parte 2 de `schema.sql`. |
+| Error 401 o «permission denied» en la consola del navegador | Faltan los permisos para `anon` | Ejecuta de nuevo `001_base_y_catalogos.sql`. |
 | La página carga sin estilos ni Excel | Sin internet o una red que bloquea los CDN | Prueba en otra red. La app usa Google Fonts, SheetJS y supabase-js desde internet. |
 
 ---
