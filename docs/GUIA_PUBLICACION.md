@@ -107,7 +107,7 @@ Guarda la URL y la llave publicable: las pegarás en Render en el paso 3.
 4. En la página del repositorio vacío, pulsa **uploading an existing file**.
 5. Abre la carpeta `web_rrhh_stragos` en el Explorador de Windows, selecciona **todo su contenido** (las carpetas `public` y `supabase` y los archivos sueltos) y arrástralo a la página. GitHub respeta las carpetas.
 6. Abajo, en **Commit changes**, escribe «Primera versión» y pulsa **Commit changes**.
-7. Comprueba que en el repositorio aparecen `public/index.html`, `supabase/schema.sql`, `build.sh`, `render.yaml` y `README.md`.
+7. Comprueba que en el repositorio aparecen `src/`, `scripts/`, `public/index.html`, `supabase/migrations/`, `build.sh`, `render.yaml` y `README.md`.
 
 ### Opción B, con Git desde la terminal
 
