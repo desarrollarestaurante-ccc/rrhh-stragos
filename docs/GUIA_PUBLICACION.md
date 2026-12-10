@@ -1,0 +1,204 @@
+# Guía para publicar RRHH Stragos con Supabase, Render y GitHub
+
+Al terminar tendrás la app en una dirección pública, por ejemplo `https://rrhh-stragos.onrender.com`. Todos los que la abran verán los mismos datos, y lo que registre uno le aparecerá a los demás al instante.
+
+**Tiempo estimado:** 30 a 40 minutos. **Costo:** S/ 0, con los planes gratuitos de las tres herramientas.
+
+---
+
+## 0. Cómo encajan las tres herramientas
+
+```
+GitHub  ──(código)──▶  Render  ──(página web)──▶  Navegador de cada usuario
+                                                        │
+                                                        ▼
+                                            Supabase (base de datos compartida)
+```
+
+| Herramienta | Qué hace en este proyecto |
+|---|---|
+| **GitHub** | Guarda el código de la app. Cada vez que subes un cambio, Render lo publica solo. |
+| **Render** | Publica la app como **sitio estático**: entrega el `index.html` a quien abra el enlace. |
+| **Supabase** | Base de datos PostgreSQL en la nube. Guarda solicitudes, ingresos, ceses, marcas, etc., y avisa en tiempo real a los otros navegadores. |
+
+La app sigue siendo **una sola página**. Lo único nuevo es que, en vez de guardar en la base de Claude, guarda en una tabla de Supabase llamada `rec`.
+
+## Archivos de la carpeta `web_rrhh_stragos`
+
+| Archivo | Para qué sirve |
+|---|---|
+| `public/index.html` | La app, ya preparada para Supabase. |
+| `supabase/schema.sql` | Crea la tabla, los permisos y el tiempo real en Supabase. Se ejecuta una sola vez. |
+| `build.sh` | Render lo ejecuta al publicar. Escribe `public/config.js` con la dirección y la llave de Supabase. |
+| `render.yaml` | Le dice a Render cómo publicar el sitio («Blueprint»). |
+| `.gitignore` | Evita que `config.js` se suba a GitHub. |
+| `README.md` | Descripción corta del repositorio. |
+
+---
+
+## 1. Supabase: crear la base de datos
+
+1. Entra a **supabase.com** → **Start your project** → inicia sesión con tu cuenta de GitHub. Así las tres herramientas quedan con la misma cuenta.
+2. **New project**:
+   - **Name:** `rrhh-stragos`
+   - **Database password:** usa el botón **Generate a password** y guárdala en un lugar seguro. La app no la necesita, pero Supabase te la puede pedir después.
+   - **Region:** `South America (São Paulo)`, la más cercana a Lima.
+   - **Plan:** Free.
+   - Pulsa **Create new project** y espera 1 a 2 minutos a que termine de prepararse.
+3. Crea la tabla:
+   - En el menú izquierdo abre **SQL Editor** → **New query**.
+   - Abre el archivo `supabase/schema.sql`, copia **todo** su contenido y pégalo.
+   - Pulsa **Run**. Debe aparecer «Success. No rows returned».
+4. Comprueba que quedó bien:
+   - **Table Editor** → aparece la tabla `rec`, vacía. Está bien que esté vacía: la app trae sus datos de ejemplo y solo guarda en Supabase lo que cambias.
+   - **Database → Publications** → `supabase_realtime` → la tabla `rec` está activada.
+5. Copia los dos datos de conexión. Pulsa el botón **Connect** de la barra superior o ve a **Project Settings → API Keys**:
+   - **Project URL:** algo como `https://abcdxyz.supabase.co`.
+   - **Publishable key:** empieza con `sb_publishable_…`. Si tu proyecto solo muestra las llaves antiguas, usa la **anon public** (empieza con `eyJ…`); funciona igual.
+   - ⚠️ **Nunca** uses la **secret key** ni la **service_role**: esas saltan todos los permisos y no deben ir en una página web.
+
+Guarda la URL y la llave publicable: las pegarás en Render en el paso 3.
+
+---
+
+## 2. GitHub: subir el código
+
+### Opción A, desde el navegador (sin instalar nada)
+
+1. Entra a **github.com** → botón **+** (arriba a la derecha) → **New repository**.
+2. **Repository name:** `rrhh-stragos`. Elige **Public** o **Private**: Render funciona con los dos. **No** marques «Add a README», porque ya tienes uno.
+3. **Create repository**.
+4. En la página del repositorio vacío, pulsa **uploading an existing file**.
+5. Abre la carpeta `web_rrhh_stragos` en el Explorador de Windows, selecciona **todo su contenido** (las carpetas `public` y `supabase` y los archivos sueltos) y arrástralo a la página. GitHub respeta las carpetas.
+6. Abajo, en **Commit changes**, escribe «Primera versión» y pulsa **Commit changes**.
+7. Comprueba que en el repositorio aparecen `public/index.html`, `supabase/schema.sql`, `build.sh`, `render.yaml` y `README.md`.
+
+### Opción B, con Git desde la terminal
+
+Abre PowerShell en la carpeta `web_rrhh_stragos` y ejecuta, uno por uno:
+
+```powershell
+git init
+```
+
+```powershell
+git add .
+```
+
+```powershell
+git commit -m "Primera versión"
+```
+
+```powershell
+git branch -M main
+```
+
+```powershell
+git remote add origin https://github.com/TU_USUARIO/rrhh-stragos.git
+```
+
+```powershell
+git push -u origin main
+```
+
+Cambia `TU_USUARIO` por tu usuario de GitHub.
+
+---
+
+## 3. Render: publicar el sitio
+
+### Opción A, con el Blueprint (recomendada: lee `render.yaml`)
+
+1. Entra a **render.com** → **Get Started** → inicia sesión con **GitHub** y autoriza el acceso al repositorio `rrhh-stragos`. Puedes darle acceso solo a ese repositorio.
+2. En el panel: **New +** → **Blueprint**.
+3. Elige el repositorio `rrhh-stragos`. Render detecta `render.yaml` y muestra el servicio **rrhh-stragos** de tipo *Static Site*.
+4. Te pide dos valores:
+   - `SUPABASE_URL` → pega la **Project URL** del paso 1.
+   - `SUPABASE_KEY` → pega la **Publishable key** del paso 1.
+5. Pulsa **Apply**. Render clona el repositorio, ejecuta `bash build.sh` y publica la carpeta `public`. Tarda 1 a 2 minutos.
+6. En el registro (**Logs**) debe aparecer `config.js generado` y luego **Your site is live 🎉**.
+7. Abre el servicio: arriba verás tu dirección, por ejemplo `https://rrhh-stragos.onrender.com`.
+
+### Opción B, manual (si prefieres no usar el Blueprint)
+
+1. **New +** → **Static Site** → elige el repositorio `rrhh-stragos`.
+2. Completa:
+   - **Name:** `rrhh-stragos`
+   - **Branch:** `main`
+   - **Build Command:** `bash build.sh`
+   - **Publish Directory:** `public`
+3. En **Environment Variables** agrega `SUPABASE_URL` y `SUPABASE_KEY` con los valores del paso 1.
+4. **Create Static Site**.
+
+> Los sitios estáticos de Render **no se duermen**: la página abre al instante aunque nadie la haya usado en días.
+
+---
+
+## 4. Probar que todo funciona
+
+1. Abre tu dirección de Render. Debe aparecer la pantalla de ingreso de Stragos.
+2. Entra con un usuario de prueba, por ejemplo Christopher (`ccastillo`, PIN `4444`).
+3. Arriba a la derecha, la etiqueta debe decir **Datos compartidos** en verde. Si dice **Solo este navegador**, revisa la sección 6.
+4. **Prueba con dos personas:**
+   - En tu computadora entra como José Miguel (`jperez`, PIN `1111`) y solicita vacaciones.
+   - En el celular, o en una ventana de incógnito, entra como Lindsay (`lrobles`, PIN `2222`): la solicitud aparece en su bandeja sin recargar la página.
+5. En Supabase, **Table Editor → rec**: verás una fila por cada cambio (`sol__…`, `log__…`).
+6. Prueba **Descargar Excel** en Planilla: ahora baja un `.xlsx` normal con el navegador.
+
+---
+
+## 5. Cómo actualizar la app después
+
+Cuando cambies algo en la app (por ejemplo, con Claude):
+
+1. Vuelve a generar la versión web desde la carpeta `app_rrhh_v2`:
+
+   ```powershell
+   python build.py; python build_web.py
+   ```
+
+2. Sube el nuevo `public/index.html` a GitHub. En la opción A: abre `public` en el repositorio → **Add file → Upload files** → arrastra el archivo → **Commit changes**. En la opción B: `git add .`, `git commit -m "Cambio X"` y `git push`.
+3. Render detecta el cambio y vuelve a publicar solo, en 1 a 2 minutos.
+
+**Para volver a los datos de ejemplo:** entra como gerencia → **Configuración → Restaurar datos de ejemplo**. Esto borra las filas de Supabase para todos los usuarios.
+
+---
+
+## 6. Si algo no funciona
+
+| Síntoma | Causa probable | Qué hacer |
+|---|---|---|
+| El despliegue falla con «Falta la variable SUPABASE_URL» | No se cargaron las variables en Render | Render → servicio → **Environment** → agrégalas → **Manual Deploy → Deploy latest commit**. |
+| La etiqueta dice «Solo este navegador» | `config.js` no se generó o la llave está mal | Abre `https://TU-SITIO.onrender.com/config.js`: debe mostrar tu URL y tu llave. Si no, revisa las variables. |
+| Aviso «No se pudo conectar a Supabase» | El SQL no se ejecutó, o el proyecto está pausado | Ejecuta de nuevo `schema.sql`. En Supabase, si el proyecto dice *Paused*, pulsa **Restore**. |
+| Los cambios se guardan pero no aparecen en el otro navegador sin recargar | La tabla no está en el tiempo real | En el SQL Editor ejecuta `alter publication supabase_realtime add table public.rec;` |
+| Error 401 o «permission denied» en la consola del navegador | Faltan los permisos para `anon` | Ejecuta de nuevo la parte 2 de `schema.sql`. |
+| La página carga sin estilos ni Excel | Sin internet o una red que bloquea los CDN | Prueba en otra red. La app usa Google Fonts, SheetJS y supabase-js desde internet. |
+
+---
+
+## 7. Seguridad y límites: decirlo en la exposición
+
+Esta publicación es una **demo**. Funciona para mostrar el flujo completo, pero **no** está lista para datos reales:
+
+- **La llave publicable es visible** para cualquiera que abra la página; está hecha para eso. Lo que protege los datos son las políticas de Supabase (RLS), y para la demo están abiertas: cualquiera con el enlace puede leer y escribir. **Solo datos ficticios:** no cargar DNI, sueldos ni nombres reales.
+- **Los PIN son de prueba** y se muestran en la pantalla de ingreso. La restricción por rol, como que el Administrador no vea sueldos de gerencia, se aplica en la pantalla, no en la base de datos.
+- **Supabase gratuito** pausa los proyectos que pasan una semana sin actividad. Si eso ocurre, se reactivan con **Restore** en el panel. Ábrelo unos días antes de la exposición.
+
+**Qué haría falta para usarlo de verdad** (siguiente fase):
+
+1. Ingreso con **Supabase Auth** (correo y contraseña, o enlace mágico) en lugar de PIN, con contraseñas cifradas.
+2. Tablas separadas por tema (`empleados`, `solicitudes`, `planilla`…) y **políticas RLS por rol**, por ejemplo: «solo el rol GG lee sueldos de gerencia» y «cada trabajador solo ve sus propias filas».
+3. Datos de salud y CV en **Supabase Storage** con acceso restringido, cumpliendo la Ley 29733: registro del banco de datos, consentimiento y plazos de conservación.
+4. Respaldos automáticos (plan Pro) y un dominio propio, por ejemplo `rrhh.stragos.pe`.
+
+---
+
+## 8. Lista de control antes de exponer
+
+- [ ] La dirección de Render abre y muestra **Datos compartidos**.
+- [ ] Probaste una solicitud de punta a punta con dos usuarios en dos dispositivos.
+- [ ] Restauraste los datos de ejemplo, para empezar la demo limpia.
+- [ ] Abriste Supabase en los últimos días, para que no esté pausado.
+- [ ] Tienes a mano la tabla de usuarios y PIN de prueba.
+- [ ] Puedes explicar en una frase cada herramienta: GitHub guarda el código, Render lo publica y Supabase guarda los datos compartidos.

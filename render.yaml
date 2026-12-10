@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: rrhh-stragos
+    runtime: static
+    buildCommand: bash build.sh
+    staticPublishPath: ./public
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: sameorigin
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
