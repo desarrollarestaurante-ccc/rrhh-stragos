@@ -4,6 +4,8 @@ App de gestión de personas para un restaurante con dos sedes (Ucello y Aviació
 
 Trabajo final del curso «IA en gestión de restaurantes». **Solo datos ficticios.**
 
+**Web:** https://rrhh-stragos.onrender.com · se publica sola en cada `git push` a `main`.
+
 ## Cómo está armado
 
 | Pieza | Dónde | Qué hace |

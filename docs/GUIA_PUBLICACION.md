@@ -31,7 +31,7 @@ Ejemplo en el SQL Editor:
 select mes, dotacion_promedio, bajas, rotacion_pct, lectura from rotacion_mensual;
 ```
 
-**Si el sitio no se actualiza después de un `git push`:** en Render abre el servicio → **Manual Deploy → Deploy latest commit**. Para que se publique solo, conecta GitHub en Render (**Account Settings → GitHub**) y dale acceso al repositorio.
+**Publicación automática:** GitHub está conectado a Render (Account settings → Git Deployment Credentials, con acceso solo a `rrhh-stragos`), así que cada `git push` a `main` se publica solo. Si alguna vez no ocurre: servicio → **Manual Deploy → Deploy latest commit**.
 
 Lo que sigue es el paso a paso para montarlo desde cero, por ejemplo en otra cuenta.
 
