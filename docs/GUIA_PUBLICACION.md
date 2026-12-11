@@ -1,5 +1,43 @@
 # Guía para publicar RRHH Stragos con Supabase, Render y GitHub
 
+## Para la exposición: links finales
+
+| Qué | Link |
+|---|---|
+| **App web (la que se presenta)** | https://rrhh-stragos.onrender.com |
+| Artefacto en Claude (versión de respaldo) | https://claude.ai/artifact/LdDZGHV7RTv4hHa91RgJ3Q |
+| Código en GitHub | https://github.com/desarrollarestaurante-ccc/rrhh-stragos |
+| Base de datos en Supabase | https://supabase.com/dashboard/project/syasgwzyegfgjyzxnung |
+| Vista del KPI en Supabase | Table Editor → vista `kpi_dotacion` |
+| Sitio en Render | https://dashboard.render.com/static/srv-dcd1504ipgvc739qrcgg |
+| Escenario de Make (alerta de dotación) | https://us2.make.com/3032103/scenarios/7398203/edit |
+
+**Usuarios de prueba (PIN ficticios):** Christopher Castillo, Gerente Operacional, PIN 4444 · Juan Diego, Gerente General, PIN 5555 · Sedes, Administrador, PIN 3333 · Lindsay Robles, Asistente Administrativa, PIN 2222 · José Miguel Pérez, Operativo, PIN 1111.
+
+### Demo de la alerta: 5 ceses → KPI en rojo → correo de alerta
+
+La automatización une las cuatro herramientas:
+
+```
+App (Render) ──guarda──▶ Supabase ──si la cobertura cruza bajo 80 %──▶ Make ──▶ Gmail (desarrollarestaurante@gmail.com)
+```
+
+- **KPI:** «Dotación activa» del dashboard = personas activas ÷ plazas aprobadas. **Meta: 80 %.** Hoy: 26 de 31 (84 %), en verde.
+- **Disparador:** cada vez que cambia la tabla `rec`, Supabase recalcula la cobertura (`privado.revisar_dotacion`). Solo avisa cuando **cruza** la meta hacia abajo: no repite el mensaje mientras siga bajo la meta.
+- **Make:** recibe el aviso por webhook, filtra «cobertura < meta» y envía un correo con la cobertura, cuántas personas faltan y el detalle por sede.
+- **Siguiente paso: WhatsApp.** El mismo escenario puede enviar por WhatsApp (API oficial de Meta) al 940164366: solo falta que Meta habilite el número de prueba de la app, que quedó bloqueado por la verificación en dos pasos.
+
+**Guion (2 minutos):**
+
+1. **Antes de exponer:** abre Gmail (desarrollarestaurante@gmail.com) en otra pestaña. Si la app ya tiene ceses simulados, pulsa **Deshacer la simulación**.
+2. Ingresa como **Christopher (PIN 4444)**. Muestra el KPI «Dotación activa 26 / 31 · 84 % · meta 80 %» en verde.
+3. Pulsa **Simular 5 ceses** (tarjeta «Simulación para la exposición», debajo de los KPI) y confirma.
+4. El KPI cambia a **21 / 31 · 68 % · bajo la meta**, en rojo. En unos segundos llega el correo «🚨 Alerta RRHH Stragos: dotación en 67.7 %»: muéstralo.
+5. Opcional: abre Supabase → vista `kpi_dotacion` («Bajo la meta») y el historial de ejecuciones del escenario en Make.
+6. Al terminar, pulsa **Deshacer la simulación**. La cobertura vuelve a 84 % y la alerta queda lista para la próxima demo.
+
+**Si el correo no llega:** revisa que el escenario esté activo en Make (interruptor en ON) y mira su historial. El plan gratuito de Make permite 2 escenarios activos: para activar este se pausó «New scenario».
+
 ## Lo que ya está publicado
 
 | Pieza | Dónde |
@@ -17,6 +55,7 @@
 | `ceses` | Salidas con motivo, tipo, permanencia y si fue rotación temprana (< 90 días) |
 | `rotacion_mensual`, `rotacion_mensual_por_sede` | Bajas, dotación promedio y rotación % frente a la meta de 6,25 % |
 | `dotacion_por_sede` | Plazas, activos y vacantes por sede y puesto |
+| `kpi_dotacion` | Cobertura de plazas frente a la meta de 80 % («En meta» o «Bajo la meta») |
 | `solicitudes` | Todas las solicitudes con su paso pendiente, último movimiento e historial |
 | `candidatos` | Candidatos por vacante, etapa, canal y motivo de desestimación |
 | `capacitaciones` | Notas por trabajador y curso, aprobado con 14 |
