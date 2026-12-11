@@ -237,6 +237,8 @@ const pu=id=>{const b=PUESTOS.find(p=>p.id==id)||{id,n:id,a:'—',s:0,pl:{}};con
 const activos=()=>S.emp.filter(e=>e.est=='Activo');
 const enSede=e=>U.sede=='ALL'||e.sede==U.sede;
 const esGer=e=>GER.includes(e.pu);
+const NO_OP=['GG','GO','ADM','AA','ENC']; /* gerencia, administración y encargado de sede */
+const esOper=e=>!!e&&!NO_OP.includes(e.pu);
 const sueldo=e=>e.sueldo||pu(e.pu).s;
 const hora=e=>!!pu(e.pu).hora;
 
@@ -365,7 +367,7 @@ function prov(e){
 const FL={
  vac:{n:'Vacaciones',p:[{t:'Acuerdo firmado',r:['AA','ADM']},{t:'Aprobación de gerencia',r:['GO','GG']},{t:'Pago por adelantado',r:['ADM']}]},
  vacGG:{n:'Vacaciones del Gerente General',p:[{t:'Decisión de la Junta de accionistas',r:['GO'],acta:true}]},
- turno:{n:'Cambio de turno',p:[{t:'Aprobación del Administrador',r:['ADM','GO']}]},
+ turno:{n:'Cambio de turno',p:[{t:'Aprobación del Administrador',r:['ADM']}]},
  just:{n:'Justificación de marca',p:[{t:'Revisión del Administrador',r:['ADM','GO']}]},
  dm:{n:'Descanso médico',p:[{t:'Validación (origen y CITT)',r:['ADM','GO','GG']}]},
  memo:{n:'Memo o sanción',p:[{t:'Descargo del trabajador (48 h)',r:['SELF']},{t:'Decisión de gerencia',r:['GO','GG'],dec:true}]},

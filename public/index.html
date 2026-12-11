@@ -467,6 +467,8 @@ const pu=id=>{const b=PUESTOS.find(p=>p.id==id)||{id,n:id,a:'—',s:0,pl:{}};con
 const activos=()=>S.emp.filter(e=>e.est=='Activo');
 const enSede=e=>U.sede=='ALL'||e.sede==U.sede;
 const esGer=e=>GER.includes(e.pu);
+const NO_OP=['GG','GO','ADM','AA','ENC']; /* gerencia, administración y encargado de sede */
+const esOper=e=>!!e&&!NO_OP.includes(e.pu);
 const sueldo=e=>e.sueldo||pu(e.pu).s;
 const hora=e=>!!pu(e.pu).hora;
 
@@ -595,7 +597,7 @@ function prov(e){
 const FL={
  vac:{n:'Vacaciones',p:[{t:'Acuerdo firmado',r:['AA','ADM']},{t:'Aprobación de gerencia',r:['GO','GG']},{t:'Pago por adelantado',r:['ADM']}]},
  vacGG:{n:'Vacaciones del Gerente General',p:[{t:'Decisión de la Junta de accionistas',r:['GO'],acta:true}]},
- turno:{n:'Cambio de turno',p:[{t:'Aprobación del Administrador',r:['ADM','GO']}]},
+ turno:{n:'Cambio de turno',p:[{t:'Aprobación del Administrador',r:['ADM']}]},
  just:{n:'Justificación de marca',p:[{t:'Revisión del Administrador',r:['ADM','GO']}]},
  dm:{n:'Descanso médico',p:[{t:'Validación (origen y CITT)',r:['ADM','GO','GG']}]},
  memo:{n:'Memo o sanción',p:[{t:'Descargo del trabajador (48 h)',r:['SELF']},{t:'Decisión de gerencia',r:['GO','GG'],dec:true}]},
@@ -1291,7 +1293,7 @@ const ACT={
  copiarPrompt:async()=>{try{await navigator.clipboard.writeText(PROMPT);toast('Prompt copiado')}catch(e){toast('No se pudo copiar')}},
  pVac:()=>modal('Solicitar vacaciones',formVac(CU.emp,true)),
  pDM:()=>modal('Registrar descanso médico',formDM(CU.emp)),
- pTurno:()=>{const e=EMP[CU.emp];const cs=activos().filter(x=>x.sede==e.sede&&x.id!=e.id&&!esGer(x));modal('Cambio de turno','<form data-form="turnoReq"><div class="g2" style="gap:10px"><label class="fld" for="tf1"><span>Fecha</span><input id="tf1" name="fecha" type="date" min="'+D(1)+'" value="'+D(3)+'" required></label><label class="fld" for="tc1"><span>Compañero con quien cambias</span><select id="tc1" name="con">'+empOpts(cs)+'</select></label></div><label class="fld" for="tm1" style="margin-top:10px"><span>Motivo</span><textarea id="tm1" name="mot" required></textarea></label><div class="row" style="margin-top:12px"><button class="btn">Enviar</button><button type="button" class="btn g" data-act="close">Cancelar</button></div></form>')},
+ pTurno:()=>{const e=EMP[CU.emp];const cs=activos().filter(x=>x.sede==e.sede&&x.id!=e.id&&esOper(x));if(!cs.length){toast('No hay otro operativo activo en tu sede para cambiar el turno');return}modal('Cambio de turno','<form data-form="turnoReq"><div class="g2" style="gap:10px"><label class="fld" for="tf1"><span>Fecha</span><input id="tf1" name="fecha" type="date" min="'+D(1)+'" value="'+D(3)+'" required></label><label class="fld" for="tc1"><span>Compañero con quien cambias</span><select id="tc1" name="con">'+empOpts(cs)+'</select></label></div><p class="sm mu" style="margin:8px 0 0">Solo puedes cambiar con otro operativo de tu sede. El cambio lo aprueba el Administrador.</p><label class="fld" for="tm1" style="margin-top:10px"><span>Motivo</span><textarea id="tm1" name="mot" required></textarea></label><div class="row" style="margin-top:12px"><button class="btn">Enviar</button><button type="button" class="btn g" data-act="close">Cancelar</button></div></form>')},
  justif:el=>modal('Justificar una marca','<form data-form="just"><div class="g2" style="gap:10px"><label class="fld" for="jf"><span>Fecha (últimos 3 días)</span><input id="jf" name="fecha" type="date" min="'+D(-3)+'" max="'+D(-1)+'" value="'+(el.dataset.f||D(-1))+'" required></label><label class="fld" for="jc"><span>Tipo</span><select id="jc" name="cls">'+['Tardanza','Falta','Marca incompleta'].map(x=>opt(x,x,el.dataset.c)).join('')+'</select></label></div><label class="fld" for="jm" style="margin-top:10px"><span>Motivo</span><textarea id="jm" name="mot" required></textarea></label><label class="fld" for="ja" style="margin-top:10px"><span>Sustento (opcional, menor a 250 KB)</span><input id="ja" name="arch" type="file" accept=".pdf,image/*"></label><div class="row" style="margin-top:12px"><button class="btn">Enviar</button><button type="button" class="btn g" data-act="close">Cancelar</button></div></form>'),
  xlsPersonal:()=>bajar('Personal_Stragos_'+HOY+'.xlsx',[['Personal',[['Código','Nombre','DNI','Puesto','Área','Sede','Ingreso','Modalidad','Fin de contrato','Pensiones','Hijos','Asignación familiar','Estado'],...S.emp.filter(e=>verFile(e)&&enSede(e)).map(e=>[e.id,e.n,e.dni,pu(e.pu).n,pu(e.pu).a,sedeN(e.sede),e.ing,e.mod,e.fin||'',e.sis,e.hijos,e.hijos>0?'Sí':'No',e.est])]]]),
  xlsPlanilla:()=>{const m=U.plm,w=ventana(m);const F=S.emp.filter(e=>enSede(e)&&e.ing<=w.a&&(e.est=='Activo'||(e.cese&&e.cese.f>=w.de))).map(e=>plFila(e,m)).filter(f=>esGer(f.e)?CU.rol=='GG':verSueldo(f.e));
@@ -1362,7 +1364,7 @@ const FORM={
  dm:(o,f)=>{const n=fileOk(f.querySelector('#df'));if(n===false)return;nuevaSol('dm',o.emp,{ini:o.ini,dias:+o.dias,orig:o.orig,citt:o.citt=='1',arch:n||''},'Registró');cerrar();toast('Descanso médico registrado; queda por validar')},
  cese:(o)=>{if(!o.mot){toast('El motivo es obligatorio');return}const [tipo,mot]=o.mot.split('|');nuevaSol('cese',o.emp,{f:o.f,tipo,mot,det:o.det,recon:o.recon=='1',chk:{}},'Registró la salida');cerrar();toast('Salida registrada: pasa a aprobación de gerencia')},
  memo:(o)=>{nuevaSol('memo',o.emp,{falta:o.falta,det:o.det},'Registró memo');cerrar();toast('Memo registrado: el trabajador tiene 48 h para su descargo')},
- turnoReq:(o)=>{nuevaSol('turno',CU.emp,{fecha:o.fecha,con:o.con,mot:o.mot});cerrar();toast('Solicitud enviada al Administrador')},
+ turnoReq:(o)=>{const yo=EMP[CU.emp],b=EMP[o.con];if(!b||!esOper(b)||b.est!='Activo'||!yo||b.sede!=yo.sede||b.id==yo.id){toast('Solo puedes cambiar el turno con otro operativo activo de tu sede');return}nuevaSol('turno',CU.emp,{fecha:o.fecha,con:o.con,mot:o.mot});cerrar();toast('Solicitud enviada al Administrador')},
  just:(o,f)=>{const n=fileOk(f.querySelector('#ja'));if(n===false)return;if(o.fecha<D(-3)){toast('El plazo de 3 días ya venció');return}nuevaSol('just',CU.emp,{fecha:o.fecha,cls:o.cls,mot:o.mot,arch:n||''});cerrar();toast('Justificación enviada')},
  nota:(o)=>{put('capn',{id:o.emp+'_'+o.cur,emp:o.emp,cur:o.cur,nota:+o.nota,f:o.f},'Registró nota de '+EMP[o.emp].n);toast('Nota guardada')},
  legal:(o)=>{putMany('legal',S.legal.map(l=>({...l,v:o[l.id]!=null?+o[l.id]:l.v})),'Actualizó parámetros legales');toast('Parámetros guardados')},
