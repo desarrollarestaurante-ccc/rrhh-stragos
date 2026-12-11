@@ -113,6 +113,7 @@ const dotIni=m=>dotEn(addD(m+'-01',-1));
 const dotProm=m=>(dotIni(m)+dotEn(finMes(m)))/2;
 const rotMes=m=>{const d=dotProm(m);return d?bajasMes(m).length/d*100:0};
 const META_ROT=6.25;
+const META_DOT=80; /* meta de cobertura de plazas: personas activas ÷ plazas aprobadas */
 
 /* ========== Acceso ========== */
 function vLogin(err){
@@ -147,7 +148,8 @@ function applyTheme(){const r=document.documentElement;if(THEME=='auto')delete r
 /* ========== Panel ========== */
 function vPanel(){
  const act=activos().filter(enSede);
- const plazas=PUESTOS.reduce((t,p)=>t+(U.sede=='ALL'?(pu(p.id).pl.UC||0)+(pu(p.id).pl.AV||0):(pu(p.id).pl[U.sede]||0)),0);
+const plazas=PUESTOS.reduce((t,p)=>t+(U.sede=='ALL'?(pu(p.id).pl.UC||0)+(pu(p.id).pl.AV||0):(pu(p.id).pl[U.sede]||0)),0);
+ const cob=plazas?act.length/plazas*100:0;
  const m0=mesDe(HOY),m1=mesAdd(m0,-1),m2=mesAdd(m0,-2);
  const meses=[5,4,3,2,1,0].map(k=>mesAdd(m0,-k));
  const bm=meses.map(m=>bajasMes(m).length);
@@ -167,7 +169,7 @@ function vPanel(){
  const titulo=b1>2?'La rotación sigue sobre la meta: '+b1+' bajas en '+MES[+m1.slice(5)-1]+' frente a 2 esperadas':urg?'Hay '+plural(urg,'alerta urgente','alertas urgentes')+' por atender hoy':'El equipo está completo y en regla';
  const sub=(U.sede=='ALL'?'Ucello y Aviación':sedeN(U.sede))+' · corte al '+fdt(HOY)+(motL.length?' · Principal motivo de baja en 6 meses: '+motL[0][0].toLowerCase()+' ('+motL[0][1].n+' de '+totB+')':'');
  const k=[
-  kpi('Dotación activa',act.length+' <span class="mu sm">/ '+plazas+'</span>',Math.round(act.length/plazas*100)+' % de plazas cubiertas','eq','puestos'),
+  kpi('Dotación activa',(cob<META_DOT?'<span style="color:var(--bad)">'+act.length+'</span>':act.length)+' <span class="mu sm">/ '+plazas+'</span>',Math.round(cob)+' % de plazas cubiertas · meta '+META_DOT+' %'+(cob<META_DOT?' · bajo la meta':''),cob<META_DOT?'up':'dn','puestos'),
   kpi('Bajas del mes anterior',String(b1)+' <span class="mu sm">· rotación '+rotMes(m1).toFixed(1)+' %</span>',(b1-b2>=0?'+':'')+(b1-b2)+' frente a '+MESC[+m2.slice(5)-1]+' · meta '+String(META_ROT).replace('.',',')+' % al mes',rotMes(m1)>META_ROT?'up':'dn','ceses'),
   kpi('Ausentismo, 14 días',pA.toFixed(1)+' %',Math.abs(pA-pA2)<0.05?'igual que la quincena previa':(pA-pA2>0?'+':'−')+Math.abs(pA-pA2).toFixed(1)+' pts frente a la quincena previa',Math.abs(pA-pA2)<0.05?'eq':pA>pA2?'up':'dn','asis'),
   kpi('Tardanza en el periodo',tmin+' min',plural(tper,'persona','personas')+' desde el '+fd(w.de),tmin>120?'up':'eq','asis'),
@@ -197,7 +199,7 @@ function vPanel(){
   return [esc(sd.n),ps.length+' / '+pl,Math.round(ps.length/pl*100)+' %',(pg?au/pg*100:0).toFixed(1)+' %',tm,b6,s0(cs)]}),'stack')+'</div>'}
  const pend={};S.sol.filter(s=>['En curso','Devuelta'].includes(s.est)).forEach(s=>{pend[s.tipo]=(pend[s.tipo]||0)+1});
  const pendH=Object.keys(pend).length?Object.entries(pend).map(([t,n])=>'<div class="hb"><span>'+esc(FL[t].n)+'</span><span class="t"><i style="width:'+(n/Math.max(...Object.values(pend))*100)+'%"></i></span><b style="text-align:right">'+n+'</b></div>').join(''):'<div class="empty">Nada en curso.</div>';
- return '<h1>'+esc(titulo)+'</h1><p class="lead">'+esc(sub)+'</p><div class="kpis">'+k+'</div>'+
+ return '<h1>'+esc(titulo)+'</h1><p class="lead">'+esc(sub)+'</p><div class="kpis">'+k+'</div>'+(rolIs('GO','GG')&&U.sede=='ALL'?(()=>{const ns=S.emp.filter(e=>e.simPrev).length;return '<div class="card" style="margin-bottom:14px"><h2>Simulación para la exposición</h2><p class="sm mu" style="margin:0 0 10px">'+(ns?'Hay '+ns+' ceses simulados. La cobertura está en '+Math.round(cob)+' % (meta '+META_DOT+' %). Si cayó bajo la meta, Supabase avisó a Make y Make envió el WhatsApp.':'Registra 5 ceses de prueba de una vez. Si la cobertura cae bajo la meta de '+META_DOT+' %, Supabase avisa a Make y Make envía un WhatsApp a gerencia.')+'</p><div class="row">'+(ns?'<button class="btn" data-act="simUndo">Deshacer la simulación</button>':'<button class="btn r" data-act="simCes">Simular 5 ceses</button>')+'</div></div>'})():'')+
  '<div class="gmap" style="margin-bottom:14px"><div class="card"><h2>Mapa de dotación hoy</h2><div class="'+(sedes.length>1?'g2':'')+'">'+mapa+'</div><div class="legend"><span><i style="background:var(--ac)"></i>En plantilla</span><span><i style="border:2px dashed var(--mu)"></i>Plaza vacante</span><span><i style="background:var(--info)"></i>Vacaciones o DM hoy</span><span><i style="box-shadow:0 0 0 3px var(--warn) inset"></i>Contrato vence en 30 días</span><span><i style="box-shadow:0 0 0 3px var(--bad) inset"></i>Cese en curso</span></div></div>'+
  '<div class="card"><h2>Alertas ('+al.length+')</h2><div class="list">'+alH+'</div></div></div>'+
  '<div class="g3" style="margin-bottom:14px"><div class="card"><h2>Bajas por mes</h2>'+bars+'<p class="sm mu" style="margin:8px 0 0">'+totB+' bajas en 6 meses; '+bm.filter(v=>v>2).length+' meses sobre la meta. Rotación mensual promedio: '+(meses.reduce((t,m)=>t+rotMes(m),0)/6).toFixed(1)+' % sobre la dotación promedio de cada mes.</p></div><div class="card"><h2>Motivos de baja, 6 meses</h2>'+motH+'</div>'+

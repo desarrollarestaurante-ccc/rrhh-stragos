@@ -27,6 +27,7 @@ def a_web(html):
       DB={collection:()=>({doc:k=>({
        set:o=>sb.from(T).upsert({k,c:o.c,i:String(o.i),j:obj(o.j),t:o.t}).then(ok),
        delete:()=>sb.from(T).delete().eq('k',k).then(ok)})}),
+       bulk:rows=>sb.from(T).upsert(rows.map(o=>({k:o.c+'__'+o.i,c:o.c,i:String(o.i),j:obj(o.j),t:o.t}))).then(ok),
        limpiar:async()=>{ok(await sb.from(T).delete().neq('k',''));const rows=await sembrar();OV={};rows.forEach(r=>OV[r.k]=r.j)}};
       let all=[];for(let from=0;;from+=1000){const r=ok(await sb.from(T).select('k,j').range(from,from+999));all=all.concat(r.data||[]);if(!r.data||r.data.length<1000)break}
       if(!all.length)all=(await sembrar()).map(r=>({k:r.k,j:r.j}));
